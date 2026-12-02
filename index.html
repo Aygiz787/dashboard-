@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f172a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>My Dashboard</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230f172a'/><text x='50' y='70' font-size='54' text-anchor='middle' fill='%2338bdf8'>💼</text></svg>">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --bg: #0f172a; --card: #1e293b; --card2: #273449;
+    --accent: #38bdf8; --green: #4ade80; --red: #f87171;
+    --text: #e2e8f0; --muted: #94a3b8; --border: #334155;
+  }
+  html, body { height: 100%; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+  #app { display: flex; flex-direction: column; height: 100vh; height: 100dvh;
+    max-width: 600px; margin: 0 auto; background: var(--bg); position: relative; }
+  header { padding: 16px 20px 12px; background: linear-gradient(180deg, #1e293b 0%, var(--bg) 100%);
+    border-bottom: 1px solid var(--border); }
+  header h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+  header .date { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  main { flex: 1; overflow-y: auto; padding: 16px 16px 90px; scroll-behavior: smooth; }
+  main::-webkit-scrollbar { width: 0; }
+  .page { display: none; animation: fade .25s ease; }
+  .page.active { display: block; }
+  @keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .card { background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 12px; border: 1px solid var(--border); }
+  .card h2 { font-size: 14px; font-weight: 600; color: var(--muted); text-transform: uppercase;
+    letter-spacing: 0.5px; margin-bottom: 12px; }
+  .total { font-size: 32px; font-weight: 800; color: var(--green); letter-spacing: -1px; margin-bottom: 4px; }
+  .total-label { font-size: 13px; color: var(--muted); }
+  .row { display: flex; gap: 8px; margin-bottom: 10px; }
+  input, textarea { width: 100%; background: var(--card2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 11px 12px; color: var(--text); font-size: 15px; font-family: inherit; outline: none; transition: border-color .2s; }
+  input:focus, textarea:focus { border-color: var(--accent); }
+  input::placeholder, textarea::placeholder { color: #64748b; }
+  textarea { resize: vertical; min-height: 80px; }
+  button { background: var(--accent); color: #0f172a; border: none; border-radius: 10px; padding: 11px 16px;
+    font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit; transition: transform .1s; white-space: nowrap; }
+  button:active { transform: scale(0.96); }
+  .item { display: flex; align-items: center; gap: 10px; background: var(--card2); padding: 12px;
+    border-radius: 10px; margin-bottom: 8px; animation: fade .2s ease; }
+  .item .info { flex: 1; min-width: 0; }
+  .item .info .title { font-size: 15px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item .info .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .item .amount { font-weight: 700; color: var(--green); font-size: 15px; }
+  .del { background: transparent; border: none; color: var(--muted); font-size: 20px; padding: 4px 8px; cursor: pointer; line-height: 1; }
+  .del:hover { color: var(--red); }
+  .goal { display: flex; align-items: flex-start; gap: 12px; padding: 12px; background: var(--card2);
+    border-radius: 10px; margin-bottom: 8px; cursor: pointer; transition: opacity .2s; }
+  .goal.done { opacity: 0.5; }
+  .goal.done .goal-text { text-decoration: line-through; }
+  .check { width: 22px; height: 22px; min-width: 22px; border-radius: 6px; border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center; margin-top: 1px; transition: all .2s; }
+  .goal.done .check { background: var(--green); border-color: var(--green); }
+  .check svg { display: none; }
+  .goal.done .check svg { display: block; }
+  .goal-text { flex: 1; font-size: 15px; line-height: 1.4; word-break: break-word; }
+  .progress-wrap { height: 8px; background: var(--card2); border-radius: 4px; overflow: hidden; margin-top: 8px; }
+  .progress-bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--green));
+    border-radius: 4px; transition: width .4s ease; width: 0%; }
+  .progress-label { font-size: 12px; color: var(--muted); margin-top: 6px; text-align: right; }
+  .note { background: var(--card2); border-radius: 10px; padding: 12px; margin-bottom: 8px; position: relative; animation: fade .2s ease; }
+  .note .note-date { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+  .note .note-text { font-size: 14px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; padding-right: 24px; }
+  .note .del { position: absolute; top: 6px; right: 6px; }
+  .empty { text-align: center; color: var(--muted); font-size: 14px; padding: 24px 12px; }
+  nav { position: absolute; bottom: 0; left: 0; right: 0; display: flex; background: rgba(30, 41, 59, 0.95);
+    backdrop-filter: blur(12px); border-top: 1px solid var(--border); padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); }
+  nav button { flex: 1; background: transparent; color: var(--muted); border: none; padding: 8px 4px;
+    display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 500; border-radius: 10px; }
+  nav button.active { color: var(--accent); background: rgba(56, 189, 248, 0.1); }
+  nav button svg { width: 22px; height: 22px; }
+  nav button:active { transform: scale(0.94); }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1 id="appTitle">💰 Доходы</h1>
+    <div class="date" id="dateLine"></div>
+  </header>
+  <main>
+    <section class="page active" id="page-income">
+      <div class="card">
+        <h2>Общий доход</h2>
+        <div class="total" id="totalIncome">0 ₽</div>
+        <div class="total-label" id="incomeCount">0 записей</div>
+      </div>
+      <div class="card">
+        <h2>Добавить доход</h2>
+        <div class="row"><input type="text" id="incomeDesc" placeholder="Описание (зарплата, фриланс...)" /></div>
+        <div class="row">
+          <input type="number" id="incomeAmount" placeholder="Сумма" inputmode="decimal" />
+          <button onclick="addIncome()">+ Добавить</button>
+        </div>
+      </div>
+      <div class="card"><h2>История</h2><div id="incomeList"></div></div>
+    </section>
+    <section class="page" id="page-notes">
+      <div class="card">
+        <h2>Новая заметка</h2>
+        <textarea id="noteInput" placeholder="Что нужно запомнить?"></textarea>
+        <div class="row" style="margin-top:10px; margin-bottom:0;">
+          <button onclick="addNote()" style="width:100%;">Сохранить заметку</button>
+        </div>
+      </div>
+      <div class="card"><h2>Мои заметки</h2><div id="notesList"></div></div>
+    </section>
+    <section class="page" id="page-goals">
+      <div class="card">
+        <h2>Прогресс дня</h2>
+        <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+        <div class="progress-label" id="progressLabel">0 / 0 выполнено</div>
+      </div>
+      <div class="card">
+        <h2>Новая цель</h2>
+        <div class="row" style="margin-bottom:0;">
+          <input type="text" id="goalInput" placeholder="Например: позаниматься спортом" onkeydown="if(event.key==='Enter')addGoal()" />
+          <button onclick="addGoal()">+</button>
+        </div>
+      </div>
+      <div class="card"><h2>Цели на сегодня</h2><div id="goalsList"></div></div>
+    </section>
+  </main>
+  <nav>
+    <button class="active" data-page="income" onclick="switchPage('income', this)">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      Доход
+    </button>
+    <button data-page="notes" onclick="switchPage('notes', this)">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      Заметки
+    </button>
+    <button data-page="goals" onclick="switchPage('goals', this)">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      Цели
+    </button>
+  </nav>
+</div>
+<script>
+  const store = {
+    get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+    set(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
+  };
+  let income = store.get('income', []);
+  let notes = store.get('notes', []);
+  let goals = store.get('goals', []);
+  let goalsDate = store.get('goalsDate', todayStr());
+  function todayStr() { const d = new Date(); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; }
+  if (goalsDate !== todayStr()) { goals = []; goalsDate = todayStr(); store.set('goalsDate', goalsDate); store.set('goals', goals); }
+  const titles = { income: '💰 Доходы', notes: '📝 Заметки', goals: '🎯 Цели на день' };
+  document.getElementById('dateLine').textContent = new Date().toLocaleDateString('ru-RU',
+    { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  function switchPage(page, btn) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById('page-' + page).classList.add('active');
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('appTitle').textContent = titles[page];
+    document.querySelector('main').scrollTop = 0;
+  }
+  function addIncome() {
+    const desc = document.getElementById('incomeDesc').value.trim();
+    const amount = parseFloat(document.getElementById('incomeAmount').value);
+    if (!desc || !amount || amount <= 0) { flashInvalid('incomeAmount'); return; }
+    income.unshift({ id: Date.now(), desc, amount,
+      date: new Date().toLocaleString('ru-RU', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }) });
+    store.set('income', income);
+    document.getElementById('incomeDesc').value = '';
+    document.getElementById('incomeAmount').value = '';
+    renderIncome();
+  }
+  function deleteIncome(id) { income = income.filter(i => i.id !== id); store.set('income', income); renderIncome(); }
+  function renderIncome() {
+    const list = document.getElementById('incomeList');
+    const total = income.reduce((s, i) => s + i.amount, 0);
+    document.getElementById('totalIncome').textContent = total.toLocaleString('ru-RU') + ' ₽';
+    document.getElementById('incomeCount').textContent = income.length + ' ' + plural(income.length, 'запись','записи','записей');
+    if (!income.length) { list.innerHTML = '<div class="empty">Пока нет записей о доходах</div>'; return; }
+    list.innerHTML = income.map(i => `
+      <div class="item">
+        <div class="info"><div class="title">${escapeHtml(i.desc)}</div><div class="sub">${i.date}</div></div>
+        <div class="amount">+${i.amount.toLocaleString('ru-RU')} ₽</div>
+        <button class="del" onclick="deleteIncome(${i.id})">×</button>
+      </div>`).join('');
+  }
+  function addNote() {
+    const text = document.getElementById('noteInput').value.trim();
+    if (!text) { flashInvalid('noteInput'); return; }
+    notes.unshift({ id: Date.now(), text,
+      date: new Date().toLocaleString('ru-RU', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }) });
+    store.set('notes', notes);
+    document.getElementById('noteInput').value = '';
+    renderNotes();
+  }
+  function deleteNote(id) { notes = notes.filter(n => n.id !== id); store.set('notes', notes); renderNotes(); }
+  function renderNotes() {
+    const list = document.getElementById('notesList');
+    if (!notes.length) { list.innerHTML = '<div class="empty">Заметок нет</div>'; return; }
+    list.innerHTML = notes.map(n => `
+      <div class="note">
+        <div class="note-date">${n.date}</div>
+        <div class="note-text">${escapeHtml(n.text)}</div>
+        <button class="del" onclick="deleteNote(${n.id})">×</button>
+      </div>`).join('');
+  }
+  function addGoal() {
+    const text = document.getElementById('goalInput').value.trim();
+    if (!text) { flashInvalid('goalInput'); return; }
+    goals.push({ id: Date.now(), text, done: false });
+    store.set('goals', goals);
+    document.getElementById('goalInput').value = '';
+    renderGoals();
+  }
+  function toggleGoal(id) { const g = goals.find(x => x.id === id); if (g) { g.done = !g.done; store.set('goals', goals); renderGoals(); } }
+  function deleteGoal(id, e) { e.stopPropagation(); goals = goals.filter(g => g.id !== id); store.set('goals', goals); renderGoals(); }
+  function renderGoals() {
+    const list = document.getElementById('goalsList');
+    const done = goals.filter(g => g.done).length;
+    const pct = goals.length ? Math.round(done / goals.length * 100) : 0;
+    document.getElementById('progressBar').style.width = pct + '%';
+    document.getElementById('progressLabel').textContent = `${done} / ${goals.length} выполнено (${pct}%)`;
+    if (!goals.length) { list.innerHTML = '<div class="empty">Добавь первую цель на сегодня</div>'; return; }
+    list.innerHTML = goals.map(g => `
+      <div class="goal ${g.done ? 'done' : ''}" onclick="toggleGoal(${g.id})">
+        <div class="check"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
+        <div class="goal-text">${escapeHtml(g.text)}</div>
+        <button class="del" onclick="deleteGoal(${g.id}, event)">×</button>
+      </div>`).join('');
+  }
+  function escapeHtml(s) { return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function plural(n, one, few, many) {
+    if (n % 10 === 1 && n % 100 !== 11) return one;
+    if (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) return few;
+    return many;
+  }
+  function flashInvalid(id) {
+    const el = document.getElementById(id); el.style.borderColor = 'var(--red)'; el.focus();
+    setTimeout(() => el.style.borderColor = '', 800);
+  }
+  document.getElementById('incomeAmount').addEventListener('keydown', e => { if (e.key === 'Enter') addIncome(); });
+  document.getElementById('incomeDesc').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('incomeAmount').focus(); });
+  renderIncome(); renderNotes(); renderGoals();
+</script>
+</body>
+</html>
